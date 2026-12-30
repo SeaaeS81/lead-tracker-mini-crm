@@ -1,61 +1,79 @@
 # Lead Tracker – Mini CRM
 
-A lightweight CRM for managing leads with comments, search, filtering, and pagination.
+A lightweight full-stack CRM for managing leads, recording comments, searching, filtering and pagination.
 
-## Run with Docker (recommended)
+## Screenshot
+
+![Lead Tracker dashboard with four demonstration leads](./crm-dashboard.png)
+
+Actual screenshot from the running application in [GitHub Actions – Portfolio preview #2](https://github.com/SeaaeS81/lead-tracker-mini-crm/actions/runs/52776233427), using fictional demo records. The workflow started the frontend, backend and MongoDB, created four leads through the API and captured the dashboard in Chromium. It does not constitute a complete CRUD or production-build test.
+
+## Technology
+
+- Frontend: Next.js 14 (App Router), TypeScript, Tailwind CSS
+- Backend: NestJS, MongoDB, Mongoose, Swagger
+- Development environment: Docker Compose
+
+## Run with Docker
 
 ```bash
 docker compose up --build
-After startup:
+```
 
-Frontend: http://localhost:3000
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:3001/api
+- Swagger: http://localhost:3001/api/docs
 
-Backend API: http://localhost:3001/api
+## Local setup (without Docker)
 
-Swagger docs: http://localhost:3001/api/docs
+Start a local MongoDB instance, then run the backend and frontend in separate terminals.
 
-Local setup (without Docker)
-Backend (NestJS)
-bash
+Backend:
+
+```bash
 cd backend
 cp .env.example .env
 npm install
 npm run start:dev
-Frontend (Next.js)
-bash
+```
+
+Backend environment:
+
+```text
+MONGODB_URI=mongodb://localhost:27017/lead_tracker
+PORT=3001
+```
+
+Frontend:
+
+```bash
 cd frontend
 cp .env.example .env
 npm install
 npm run dev
-Environment variables
-Backend (.env)
-text
-MONGODB_URI=mongodb://localhost:27017/lead_tracker
-PORT=3001
-Frontend (.env)
-text
+```
+
+Frontend environment:
+
+```text
 NEXT_PUBLIC_API_URL=http://localhost:3001/api
-API endpoints
-Method	Endpoint	Description
-GET	/api/leads?page=&limit=&status=&q=&sort=&order=	List leads (paginated, filter, search)
-POST	/api/leads	Create a lead
-GET	/api/leads/:id	Get lead details
-PATCH	/api/leads/:id	Update a lead
-DELETE	/api/leads/:id	Delete a lead
-GET	/api/leads/:id/comments	Get comments for a lead
-POST	/api/leads/:id/comments	Add a comment
-Tech stack
-Backend: NestJS, MongoDB, Mongoose, Swagger
+```
 
-Frontend: Next.js 14 (App Router), TailwindCSS, TypeScript
+## API endpoints
 
-DevOps: Docker, docker-compose
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/leads` | List leads with pagination, search, filters and sorting |
+| POST | `/api/leads` | Create a lead |
+| GET | `/api/leads/:id` | Lead details |
+| PATCH | `/api/leads/:id` | Update a lead |
+| DELETE | `/api/leads/:id` | Delete a lead |
+| GET | `/api/leads/:id/comments` | List comments |
+| POST | `/api/leads/:id/comments` | Add a comment |
 
-What's missing / improvements
-All requirements completed. Potential improvements:
+List query parameters: `page`, `limit`, `status`, `q`, `sort`, `order`.
 
-Add unit/e2e tests
+## Further improvements
 
-User authentication (not required)
-
-Real-time updates with WebSockets
+- Add comprehensive unit and end-to-end tests.
+- Verify a production build and all CRUD workflows.
