@@ -1,0 +1,51 @@
+name: Portfolio preview
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/portfolio-preview.yml
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mongodb:
+        image: mongo:6
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+        working-directory: backend
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+      - run: npx --yes playwright@1.51.1 install chromium --with-deps
+      - name: Run and populate local CRM
+        run: |
+          (cd backend && MONGODB_URI=mongodb://127.0.0.1:27017/lead_tracker PORT=3001 npm run start:dev) > /tmp/crm-backend.log 2>&1 &
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:3001/api/leads > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3001/api/leads > /dev/null || { cat /tmp/crm-backend.log; exit 1; }
+          curl -fsS -X POST http://127.0.0.1:3001/api/leads -H 'Content-Type: application/json' -d '{"name":"Demo Robotics","company":"Example automation lab","email":"robotics@example.com","status":"NEW","value":2500}'
+          curl -fsS -X POST http://127.0.0.1:3001/api/leads -H 'Content-Type: application/json' -d '{"name":"Demo Logistics","company":"Example logistics team","email":"logistics@example.com","status":"CONTACTED","value":1800}'
+          curl -fsS -X POST http://127.0.0.1:3001/api/leads -H 'Content-Type: application/json' -d '{"name":"Demo Manufacturing","company":"Example factory","email":"factory@example.com","status":"IN_PROGRESS","value":5200}'
+          curl -fsS -X POST http://127.0.0.1:3001/api/leads -H 'Content-Type: application/json' -d '{"name":"Demo Integration","company":"Example integration team","email":"integration@example.com","status":"WON","value":3600}'
+          (cd frontend && NEXT_PUBLIC_API_URL=http://127.0.0.1:3001/api npm run dev -- --hostname 127.0.0.1) > /tmp/crm-frontend.log 2>&1 &
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:3000/ > /dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/ > /dev/null || { cat /tmp/crm-frontend.log; exit 1; }
+          mkdir -p screenshots
+          npx --yes playwright@1.51.1 screenshot --viewport-size="1440,1000" --wait-for-timeout=3000 http://127.0.0.1:3000/ screenshots/crm-dashboard.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crm-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
